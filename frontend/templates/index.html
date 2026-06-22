@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tesouro Direto — Dashboard de Renda Fixa</title>
+<link rel="stylesheet" href="/static/css/main.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">🏦</div>
+      <div>
+        <div class="logo-title">Tesouro Direto</div>
+        <div class="logo-sub">Dashboard de Renda Fixa</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="badge-live" id="status-badge">● Carregando...</span>
+      <span class="last-update" id="last-update"></span>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- Métricas macro -->
+  <section class="metrics-row" id="metrics-row">
+    <div class="metric-card skeleton"></div>
+    <div class="metric-card skeleton"></div>
+    <div class="metric-card skeleton"></div>
+    <div class="metric-card skeleton"></div>
+    <div class="metric-card skeleton"></div>
+  </section>
+
+  <!-- Tabs de navegação -->
+  <nav class="tabs">
+    <button class="tab active" data-tab="titulos">Títulos Disponíveis</button>
+    <button class="tab" data-tab="curva">Curva de Juros</button>
+    <button class="tab" data-tab="simulador">Simulador</button>
+    <button class="tab" data-tab="analise">Análise de Risco</button>
+  </nav>
+
+  <!-- Tab: Títulos -->
+  <section class="tab-content active" id="tab-titulos">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">Títulos Disponíveis</h2>
+        <p class="section-desc">Clique em qualquer título para análise de duration e convexidade</p>
+      </div>
+      <div class="filter-group">
+        <button class="filter-btn active" data-filter="">Todos</button>
+        <button class="filter-btn" data-filter="pos">Pós-fixado</button>
+        <button class="filter-btn" data-filter="pre">Prefixado</button>
+        <button class="filter-btn" data-filter="ipca">IPCA+</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table" id="titulos-table">
+        <thead>
+          <tr>
+            <th>Título</th>
+            <th>Vencimento</th>
+            <th>Tipo</th>
+            <th>Taxa / Indexador</th>
+            <th>Preço Unitário</th>
+            <th>Inv. mínimo</th>
+            <th>Risco inflação</th>
+            <th>Venc. (anos)</th>
+          </tr>
+        </thead>
+        <tbody id="titulos-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Tab: Curva de Juros -->
+  <section class="tab-content" id="tab-curva">
+    <div class="charts-grid">
+      <div class="chart-card full">
+        <h3 class="chart-title">Estrutura a Termo — Taxas Nominais Prefixadas</h3>
+        <div class="chart-wrap"><canvas id="chart-pre"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3 class="chart-title">IPCA+ — Spread real por vencimento</h3>
+        <div class="chart-wrap"><canvas id="chart-ipca"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3 class="chart-title">Comparativo com benchmark CDI / Poupança</h3>
+        <div class="chart-wrap"><canvas id="chart-bench"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tab: Simulador -->
+  <section class="tab-content" id="tab-simulador">
+    <div class="sim-layout">
+      <div class="sim-form card">
+        <h2 class="section-title" style="margin-bottom:1.25rem;">Simulador de Investimento</h2>
+        <div class="form-group">
+          <label>Título</label>
+          <select id="sim-titulo"></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Valor inicial (R$)</label>
+            <input type="number" id="sim-valor" value="10000" min="30" step="100">
+          </div>
+          <div class="form-group">
+            <label>Prazo (anos)</label>
+            <input type="number" id="sim-prazo" value="2" min="1" max="30" step="0.5">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>IPCA projetado (%)</label>
+            <input type="number" id="sim-ipca" value="5.5" min="0" max="30" step="0.1">
+          </div>
+          <div class="form-group">
+            <label>Selic projetada (%)</label>
+            <input type="number" id="sim-selic" value="10.5" min="0" max="30" step="0.25">
+          </div>
+        </div>
+        <button class="btn-primary" id="btn-simular">Calcular Rendimento</button>
+        <p class="disclaimer">* IR tabela regressiva + custódia B3 (0,20% a.a.) descontados. Não considera reinvestimento de cupons.</p>
+      </div>
+
+      <div class="sim-result card" id="sim-result" style="display:none;">
+        <h3 class="section-title" style="margin-bottom:1rem;">Resultado da Simulação</h3>
+        <div class="result-grid" id="result-grid"></div>
+        <div class="result-chart-wrap">
+          <canvas id="chart-sim"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tab: Análise de Risco -->
+  <section class="tab-content" id="tab-analise">
+    <div class="analise-layout">
+      <div class="card">
+        <h3 class="section-title" style="margin-bottom:1rem;">Análise de Duration & Convexidade</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Título</label>
+            <select id="dur-titulo"></select>
+          </div>
+          <div class="form-group">
+            <label>Choque de taxa (bps)</label>
+            <input type="number" id="dur-bps" value="100" min="1" max="500" step="25">
+          </div>
+          <button class="btn-primary" id="btn-duration" style="align-self:end;">Calcular</button>
+        </div>
+        <div id="duration-result" style="margin-top:1.25rem;display:none;">
+          <div class="dur-grid" id="dur-grid"></div>
+          <div class="dur-insight" id="dur-insight"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="section-title" style="margin-bottom:1rem;">Comparativo Geral — Rentabilidade Líquida</h3>
+        <div class="form-row" style="margin-bottom:1rem;">
+          <div class="form-group">
+            <label>Valor (R$)</label>
+            <input type="number" id="cmp-valor" value="10000">
+          </div>
+          <div class="form-group">
+            <label>Prazo (anos)</label>
+            <input type="number" id="cmp-prazo" value="2" step="0.5">
+          </div>
+          <button class="btn-primary" id="btn-comparar" style="align-self:end;">Comparar</button>
+        </div>
+        <div class="table-wrap" style="max-height:380px;overflow-y:auto;">
+          <table class="data-table" id="cmp-table">
+            <thead>
+              <tr>
+                <th>#</th><th>Título</th><th>Taxa efetiva</th>
+                <th>Valor líquido</th><th>Rent. líquida a.a.</th><th>Rent. total</th>
+              </tr>
+            </thead>
+            <tbody id="cmp-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
